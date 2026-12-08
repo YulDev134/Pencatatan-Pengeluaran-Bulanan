@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan Keuangan</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div class="auth-container" id="authPage">
+        <div class="auth-card">
+            <div class="logo">💰</div>
+            <h1>Catatan Keuangan</h1>
+            <p id="subtitle">Silakan login ke akun Anda</p>
+
+            <form id="authForm">
+                <input type="email" id="email"
+                       placeholder="Masukkan email" required>
+
+                <input type="password" id="password"
+                       placeholder="Masukkan password"
+                       minlength="6" required>
+
+                <button type="submit" id="submitBtn">Login</button>
+            </form>
+
+            <p id="message"></p>
+
+            <p id="toggleContainer">
+                <span id="toggleText">Belum punya akun?</span>
+                <a href="#" id="toggleMode">Daftar</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" hidden>
+
+        <header class="topbar">
+            <div class="brand">
+                <span>💰</span>
+                <div>
+                    <h2>Catatan Keuangan</h2>
+                    <small>Personal Finance Management</small>
+                </div>
+            </div>
+
+            <div class="profile">
+                <span id="userEmail"></span>
+                <button id="logoutBtn" class="logout-btn" type="button">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <main class="main-content">
+
+            <section class="welcome">
+                <div>
+                    <h1>Dashboard Keuangan</h1>
+                    <p>Pantau pengeluaran dan sisa saldo Anda.</p>
+                </div>
+
+                <div class="period">
+                    <label for="filterMonth">Periode laporan</label>
+                    <input type="month" id="filterMonth">
+                </div>
+            </section>
+
+            <!-- ANGGARAN PENGELUARAN BULANAN -->
+            <section class="content-card budget-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Anggaran Pengeluaran Bulanan</h2>
+                        <p>Tentukan batas uang yang akan digunakan selama satu bulan.</p>
+                    </div>
+                </div>
+
+                <form id="monthlyBudgetForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="budgetMonth">Bulan Anggaran</label>
+                            <input type="month" id="budgetMonth" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="budgetAmount">Jumlah Anggaran (Rp)</label>
+                            <input
+                                type="number"
+                                id="budgetAmount"
+                                placeholder="Contoh: 2000000"
+                                min="1"
+                                step="1"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <button type="submit" class="save-btn" id="saveBudgetBtn">
+                        Simpan Anggaran Bulanan
+                    </button>
+
+                    <p id="budgetMessage"></p>
+                </form>
+
+                <div class="budget-summary">
+                    <div class="budget-item">
+                        <span>Total Anggaran</span>
+                        <h2 id="monthlyBudgetTotal">Rp0</h2>
+                    </div>
+
+                    <div class="budget-item">
+                        <span>Sudah Digunakan</span>
+                        <h2 id="monthlyBudgetUsed">Rp0</h2>
+                    </div>
+
+                    <div class="budget-item">
+                        <span>Sisa Anggaran</span>
+                        <h2 id="monthlyBudgetRemaining">Rp0</h2>
+                    </div>
+                    <div class="summary-card">
+    <div class="summary-title">
+        Total Pengeluaran Hari Ini
+    </div>
+
+    <div class="summary-value" id="todayExpense">
+        Rp0
+    </div>
+
+    <small id="todayExpenseDate"></small>
+</div>
+                </div>
+
+                <div class="budget-progress-container">
+                    <div class="budget-progress-info">
+                        <span>Penggunaan Anggaran</span>
+                        <strong id="budgetPercentage">0%</strong>
+                    </div>
+
+                    <div class="budget-progress">
+                        <div id="budgetProgressBar"></div>
+                    </div>
+
+                    <small id="budgetStatus">
+                        Silakan tentukan anggaran bulanan Anda.
+                    </small>
+                </div>
+            </section>
+            
+
+            <!-- RINGKASAN KEUANGAN -->
+            <section class="summary-grid">
+
+                <div class="summary-card green">
+                    <div class="summary-icon">💸</div>
+                    <p>Total Pengeluaran</p>
+                    <h2 id="totalExpense">Rp0</h2>
+                    <small>Pengeluaran bulan terpilih</small>
+                </div>
+
+                <div class="summary-card teal">
+                    <div class="summary-icon">💰</div>
+                    <p>Sisa Saldo</p>
+                    <h2 id="remainingBalance">Rp0</h2>
+                    <small>Saldo akumulasi sampai akhir periode</small>
+                </div>
+
+                <div class="summary-card purple">
+                    <div class="summary-icon">🧾</div>
+                    <p>Total Transaksi</p>
+                    <h2 id="totalTransactions">0</h2>
+                    <small>Jumlah pembelian tercatat</small>
+                </div>
+
+                <div class="summary-card orange">
+                    <div class="summary-icon">📊</div>
+                    <p>Rata-rata Pengeluaran</p>
+                    <h2 id="averageExpense">Rp0</h2>
+                    <small>Rata-rata per transaksi</small>
+                </div>
+
+                <div class="summary-card violet">
+                    <div class="summary-icon">🏷️</div>
+                    <p>Kategori Pengeluaran Terbesar</p>
+                    <h2 id="topCategory">-</h2>
+                    <small id="topCategoryAmount">Rp0</small>
+                </div>
+
+            </section>
+
+            <!-- FORM PENGELUARAN -->
+            <section class="content-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Tambah Pengeluaran</h2>
+                        <p>Catat barang yang dibeli, harga, dan metode pembayarannya.</p>
+                    </div>
+                </div>
+
+                <form id="expenseForm">
+
+                    <!-- Nilai tetap untuk kompatibilitas dengan JavaScript lama.
+                         Tidak ditampilkan sebagai pilihan kepada pengguna. -->
+                    <input type="hidden" id="transactionType" value="pengeluaran">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="expenseDate">Tanggal Pembelian</label>
+                            <input type="date" id="expenseDate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expenseCategory">Kategori Barang</label>
+                            <select id="expenseCategory" required>
+                                <option value="">Pilih kategori</option>
+                                <option value="Makanan">Makanan</option>
+                                <option value="Minuman">Minuman</option>
+                                <option value="Transportasi">Transportasi</option>
+                                <option value="Belanja">Belanja</option>
+                                <option value="Kebutuhan Harian">Kebutuhan Harian</option>
+                                <option value="Tagihan">Tagihan</option>
+                                <option value="Hiburan">Hiburan</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="expenseNote">Nama Barang yang Dibeli</label>
+                            <input
+                                type="text"
+                                id="expenseNote"
+                                placeholder="Contoh: Beras 5 kg"
+                                maxlength="150"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expenseAmount">Harga (Rp)</label>
+                            <input
+                                type="number"
+                                id="expenseAmount"
+                                placeholder="Contoh: 75000"
+                                min="1"
+                                step="1"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="paymentMethod">Metode Pembayaran</label>
+                            <select id="paymentMethod" required>
+                                <option value="">Pilih pembayaran</option>
+                                <option value="Tunai">Tunai</option>
+                                <option value="Transfer Bank">Transfer Bank</option>
+                                <option value="QRIS">QRIS</option>
+                                <option value="E-Wallet">E-Wallet</option>
+                                <option value="Kartu Debit">Kartu Debit</option>
+                                <option value="Kartu Kredit">Kartu Kredit</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="save-btn" id="saveTransactionBtn">
+                        + Simpan Pengeluaran
+                    </button>
+
+                    <p id="expenseMessage"></p>
+                </form>
+            </section>
+
+            <!-- RIWAYAT TRANSAKSI -->
+            <section class="content-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Riwayat Pengeluaran</h2>
+                        <p>Daftar pembelian berdasarkan periode yang dipilih.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Tanggal</th>
+                                <th>Kategori</th>
+                                <th>Nama Barang</th>
+                                <th>Nominal</th>
+                                <th>Metode Pembayaran</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="expenseList">
+                            <tr>
+                                <td colspan="7" class="empty">
+                                    Belum ada pengeluaran.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+
+</body>
+</html>

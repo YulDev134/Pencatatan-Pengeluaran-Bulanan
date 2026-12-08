@@ -1,0 +1,1292 @@
+
+import { createClient } from
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+// ======================================
+// 1. KONFIGURASI SUPABASE
+// ======================================
+
+const SUPABASE_URL = "https://dnrkdqarfepjrkpjamzo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6P40uJYd22MbepATVVZ0Hg_3YJu9eqf";
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// ======================================
+// 2. ELEMEN AUTENTIKASI
+// ======================================
+
+const getElement = (id) => document.getElementById(id);
+
+const authPage = getElement("authPage");
+const authForm = getElement("authForm");
+const emailInput = getElement("email");
+const passwordInput = getElement("password");
+const submitBtn = getElement("submitBtn");
+const message = getElement("message");
+const toggleMode = getElement("toggleMode");
+const toggleText = getElement("toggleText");
+const toggleContainer = getElement("toggleContainer");
+const subtitle = getElement("subtitle");
+
+const dashboard = getElement("dashboard");
+const userEmail = getElement("userEmail");
+const logoutBtn = getElement("logoutBtn");
+
+// ======================================
+// 3. ELEMEN PENGELUARAN
+// ======================================
+
+const expenseForm = getElement("expenseForm");
+const expenseDate = getElement("expenseDate");
+const expenseCategory = getElement("expenseCategory");
+const expenseAmount = getElement("expenseAmount");
+const expenseNote = getElement("expenseNote");
+const paymentMethod = getElement("paymentMethod");
+const saveTransactionBtn = getElement("saveTransactionBtn");
+const expenseMessage = getElement("expenseMessage");
+
+const expenseList = getElement("expenseList");
+const filterMonth = getElement("filterMonth");
+
+// ======================================
+// 4. ELEMEN RINGKASAN
+// ======================================
+
+const totalExpense = getElement("totalExpense");
+const remainingBalance = getElement("remainingBalance");
+const totalTransactions = getElement("totalTransactions");
+const averageExpense = getElement("averageExpense");
+const topCategory = getElement("topCategory");
+const topCategoryAmount = getElement("topCategoryAmount");
+
+// ======================================
+// 5. ELEMEN ANGGARAN BULANAN
+// ======================================
+
+const monthlyBudgetForm = getElement("monthlyBudgetForm");
+const budgetMonth = getElement("budgetMonth");
+const budgetAmount = getElement("budgetAmount");
+const saveBudgetBtn = getElement("saveBudgetBtn");
+const budgetMessage = getElement("budgetMessage");
+
+const monthlyBudgetTotal = getElement("monthlyBudgetTotal");
+const monthlyBudgetUsed = getElement("monthlyBudgetUsed");
+const monthlyBudgetRemaining = getElement("monthlyBudgetRemaining");
+
+const budgetPercentage = getElement("budgetPercentage");
+const budgetProgressBar = getElement("budgetProgressBar");
+const budgetStatus = getElement("budgetStatus");
+
+// ======================================
+// 6. STATE APLIKASI
+// ======================================
+
+let isRegister = false;
+let currentUser = null;
+let allTransactions = [];
+let currentMonthlyBudget = 0;
+
+// ======================================
+// 7. KATEGORI PENGELUARAN
+// ======================================
+
+const expenseCategories = [
+    "Makanan",
+    "Transportasi",
+    "Belanja",
+    "Tagihan",
+    "Kesehatan",
+    "Hiburan",
+    "Pendidikan",
+    "Lainnya"
+];
+
+// ======================================
+// 8. FORMAT RUPIAH DAN TANGGAL
+// ======================================
+
+function formatRupiah(number) {
+    return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+    }).format(Number(number) || 0);
+}
+
+function getCurrentMonth() {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+
+    return `${year}-${month}`;
+}
+
+function getToday() {
+    const now = new Date();
+
+    const localDate = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    );
+
+    return localDate.toISOString().slice(0, 10);
+}
+
+function formatDate(date) {
+    if (!date) return "-";
+
+    return new Date(date + "T00:00:00").toLocaleDateString(
+        "id-ID",
+        {
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+        }
+    );
+}
+
+function getMonthRange(monthValue) {
+    const [year, month] = monthValue.split("-").map(Number);
+
+    const startDate =
+        `${year}-${String(month).padStart(2, "0")}-01`;
+
+    const nextMonthDate = new Date(year, month, 1);
+
+    const nextMonth =
+        `${nextMonthDate.getFullYear()}-${String(
+            nextMonthDate.getMonth() + 1
+        ).padStart(2, "0")}-01`;
+
+    return { startDate, nextMonth };
+}
+
+// ======================================
+// 9. FUNGSI PESAN
+// ======================================
+
+function showExpenseMessage(text, color = "black") {
+    if (!expenseMessage) return;
+
+    expenseMessage.textContent = text;
+    expenseMessage.style.color = color;
+}
+
+function showBudgetMessage(text, color = "black") {
+    if (!budgetMessage) return;
+
+    budgetMessage.textContent = text;
+    budgetMessage.style.color = color;
+}
+
+function showAuthMessage(text, color = "black") {
+    if (!message) return;
+
+    message.textContent = text;
+    message.style.color = color;
+}
+
+// ======================================
+// 10. MENGATUR KATEGORI
+// ======================================
+
+function updateCategoryOptions() {
+    if (!expenseCategory) return;
+
+    const previousValue = expenseCategory.value;
+
+    expenseCategory.innerHTML =
+        '<option value="">Pilih kategori</option>';
+
+    expenseCategories.forEach(category => {
+        const option = document.createElement("option");
+
+        option.value = category;
+        option.textContent = category;
+
+        expenseCategory.appendChild(option);
+    });
+
+    if (expenseCategories.includes(previousValue)) {
+        expenseCategory.value = previousValue;
+    }
+
+    if (saveTransactionBtn) {
+        saveTransactionBtn.textContent = "+ Simpan Pengeluaran";
+    }
+
+    if (expenseNote) {
+        expenseNote.placeholder =
+            "Contoh: Makan siang / belanja bulanan";
+    }
+}
+
+// ======================================
+// 11. LOGIN DAN DASHBOARD
+// ======================================
+
+function renderSession(session) {
+
+    if (session && session.user) {
+
+        currentUser = session.user;
+
+        if (authPage) authPage.hidden = true;
+        if (dashboard) dashboard.hidden = false;
+
+        if (userEmail) {
+            userEmail.textContent = session.user.email || "";
+        }
+
+        if (expenseDate && !expenseDate.value) {
+            expenseDate.value = getToday();
+        }
+
+        if (filterMonth && !filterMonth.value) {
+            filterMonth.value = getCurrentMonth();
+        }
+
+        if (budgetMonth && !budgetMonth.value) {
+            budgetMonth.value = filterMonth?.value || getCurrentMonth();
+        }
+
+    } else {
+
+        currentUser = null;
+        allTransactions = [];
+        currentMonthlyBudget = 0;
+
+        if (authPage) authPage.hidden = false;
+        if (dashboard) dashboard.hidden = true;
+
+        if (authForm) authForm.hidden = false;
+        if (toggleContainer) toggleContainer.hidden = false;
+
+        if (subtitle) {
+            subtitle.textContent = isRegister
+                ? "Buat akun baru"
+                : "Silakan login ke akun Anda";
+        }
+
+        resetDashboard();
+    }
+}
+
+// ======================================
+// 12. TOGGLE LOGIN DAN REGISTER
+// ======================================
+
+if (toggleMode) {
+
+    toggleMode.addEventListener("click", function(e) {
+
+        e.preventDefault();
+
+        isRegister = !isRegister;
+
+        if (isRegister) {
+
+            if (submitBtn) submitBtn.textContent = "Daftar Akun";
+            if (toggleText) toggleText.textContent = "Sudah punya akun?";
+
+            toggleMode.textContent = "Login";
+
+            if (subtitle) subtitle.textContent = "Buat akun baru";
+
+        } else {
+
+            if (submitBtn) submitBtn.textContent = "Login";
+            if (toggleText) toggleText.textContent = "Belum punya akun?";
+
+            toggleMode.textContent = "Daftar";
+
+            if (subtitle) {
+                subtitle.textContent = "Silakan login ke akun Anda";
+            }
+        }
+
+        if (passwordInput) passwordInput.value = "";
+
+        showAuthMessage("");
+    });
+}
+
+// ======================================
+// 13. PROSES LOGIN DAN REGISTER
+// ======================================
+
+if (authForm) {
+
+    authForm.addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        const email = emailInput?.value.trim() || "";
+        const password = passwordInput?.value || "";
+
+        if (!email || !password) {
+            showAuthMessage("Masukkan email dan password.", "red");
+            return;
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Memproses...";
+        }
+
+        showAuthMessage("Sedang memproses...", "black");
+
+        try {
+
+            let result;
+
+            if (isRegister) {
+
+                result = await supabase.auth.signUp({
+                    email,
+                    password
+                });
+
+            } else {
+
+                result = await supabase.auth.signInWithPassword({
+                    email,
+                    password
+                });
+            }
+
+            if (result.error) {
+                throw result.error;
+            }
+
+            if (result.data.session) {
+
+                showAuthMessage("Berhasil masuk!", "green");
+
+                renderSession(result.data.session);
+
+                await loadTransactions();
+                
+
+            } else {
+
+                showAuthMessage(
+                    isRegister
+                        ? "Registrasi berhasil. Silakan login jika akun sudah aktif."
+                        : "Login berhasil, tetapi session belum tersedia. Periksa status akun Anda.",
+                    "green"
+                );
+            }
+
+        } catch (error) {
+
+            showAuthMessage(error.message, "red");
+
+        } finally {
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = isRegister
+                    ? "Daftar Akun"
+                    : "Login";
+            }
+        }
+
+    });
+}
+
+// ======================================
+// 14. MEMANTAU SESSION
+// ======================================
+
+supabase.auth.onAuthStateChange((event, session) => {
+
+    renderSession(session);
+
+    if (event === "SIGNED_IN" && session) {
+
+        setTimeout(() => {
+            loadTransactions();
+        }, 0);
+
+    }
+
+    if (event === "SIGNED_OUT") {
+
+        isRegister = false;
+
+        if (authForm) authForm.reset();
+
+        if (submitBtn) submitBtn.textContent = "Login";
+        if (toggleText) toggleText.textContent = "Belum punya akun?";
+        if (toggleMode) toggleMode.textContent = "Daftar";
+
+        showAuthMessage("Anda berhasil logout.", "green");
+    }
+
+});
+
+// ======================================
+// 15. MEMERIKSA SESSION
+// ======================================
+
+async function checkSession() {
+
+    try {
+
+        const { data, error } =
+            await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (filterMonth) {
+            filterMonth.value = getCurrentMonth();
+        }
+
+        if (budgetMonth) {
+            budgetMonth.value = getCurrentMonth();
+        }
+
+        renderSession(data.session);
+
+        if (data.session) {
+            await loadTransactions();
+        }
+
+    } catch (error) {
+
+        showAuthMessage(error.message, "red");
+
+        renderSession(null);
+    }
+}
+
+// ======================================
+// 16. LOGOUT
+// ======================================
+
+if (logoutBtn) {
+
+    logoutBtn.addEventListener("click", async () => {
+
+        logoutBtn.disabled = true;
+
+        try {
+
+            const { error } =
+                await supabase.auth.signOut();
+
+            if (error) throw error;
+
+        } catch (error) {
+
+            showAuthMessage(error.message, "red");
+
+        } finally {
+
+            logoutBtn.disabled = false;
+        }
+
+    });
+}
+
+// ======================================
+// 17. MENYIMPAN PENGELUARAN
+// ======================================
+
+if (expenseForm) {
+
+    expenseForm.addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        if (!currentUser) {
+            showExpenseMessage("Silakan login terlebih dahulu.", "red");
+            return;
+        }
+
+        const transaction = {
+
+            user_id: currentUser.id,
+
+            transaction_date: expenseDate?.value || "",
+
+            type: "pengeluaran",
+
+            category: expenseCategory?.value || "",
+
+            description: expenseNote?.value.trim() || "",
+
+            amount: Number(expenseAmount?.value),
+
+            payment_method: paymentMethod?.value || ""
+
+        };
+
+        if (
+            !transaction.transaction_date ||
+            !transaction.category ||
+            !Number.isSafeInteger(transaction.amount) ||
+            transaction.amount <= 0 ||
+            !transaction.payment_method
+        ) {
+
+            showExpenseMessage(
+                "Mohon lengkapi tanggal, kategori, nama barang, nominal, dan metode pembayaran.",
+                "red"
+            );
+
+            return;
+        }
+
+        if (saveTransactionBtn) {
+            saveTransactionBtn.disabled = true;
+            saveTransactionBtn.textContent = "Menyimpan...";
+        }
+
+        try {
+
+            const { error } = await supabase
+                .from("transactions")
+                .insert(transaction);
+
+            if (error) throw error;
+
+            showExpenseMessage(
+                "Pengeluaran berhasil disimpan!",
+                "green"
+            );
+
+            expenseForm.reset();
+
+            if (expenseDate) {
+                expenseDate.value = getToday();
+            }
+
+            updateCategoryOptions();
+
+            await loadTransactions();
+
+        } catch (error) {
+
+            showExpenseMessage(error.message, "red");
+
+        } finally {
+
+            if (saveTransactionBtn) {
+                saveTransactionBtn.disabled = false;
+                saveTransactionBtn.textContent = "+ Simpan Pengeluaran";
+            }
+        }
+
+    });
+}
+
+// ======================================
+// 18. MEMUAT DATA TRANSAKSI
+// ======================================
+
+async function loadTransactions() {
+
+    if (!currentUser || !expenseList) return;
+
+    expenseList.innerHTML = `
+        <tr>
+            <td colspan="7" class="empty">
+                Memuat data transaksi...
+            </td>
+        </tr>
+    `;
+
+    try {
+
+        const { data, error } = await supabase
+            .from("transactions")
+            .select("*")
+            .eq("user_id", currentUser.id)
+            .eq("type", "pengeluaran")
+            .order("transaction_date", { ascending: false });
+
+        if (error) throw error;
+
+        allTransactions = data || [];
+
+        await loadMonthlyBudget();
+        await loadTodayExpense();
+
+    } catch (error) {
+
+        expenseList.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Gagal mengambil data transaksi.
+                </td>
+            </tr>
+        `;
+
+        console.error("Gagal memuat transaksi:", error);
+
+        showExpenseMessage(error.message, "red");
+    }
+}
+
+// ======================================
+// 19. MEMUAT ANGGARAN BULANAN
+// ======================================
+
+async function loadMonthlyBudget() {
+
+    if (!currentUser) return;
+
+    const selectedMonth =
+        filterMonth?.value || getCurrentMonth();
+
+    if (budgetMonth) {
+        budgetMonth.value = selectedMonth;
+    }
+
+    const monthDate = selectedMonth + "-01";
+
+    try {
+
+        const { data, error } = await supabase
+            .from("monthly_budgets")
+            .select("*")
+            .eq("user_id", currentUser.id)
+            .eq("month", monthDate)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        currentMonthlyBudget = data
+            ? Number(data.amount)
+            : 0;
+
+        if (budgetAmount) {
+            budgetAmount.value = data ? data.amount : "";
+        }
+
+        renderTransactions();
+
+    } catch (error) {
+
+        console.error("Gagal memuat anggaran:", error);
+
+        currentMonthlyBudget = 0;
+
+        renderTransactions();
+
+        showBudgetMessage(error.message, "red");
+    }
+}
+
+// ======================================
+// 20. MENYIMPAN ANGGARAN BULANAN
+// ======================================
+
+if (monthlyBudgetForm) {
+
+    monthlyBudgetForm.addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        if (!currentUser) return;
+
+        const selectedMonth = budgetMonth?.value || "";
+        const amount = Number(budgetAmount?.value);
+
+        if (
+            !selectedMonth ||
+            !Number.isSafeInteger(amount) ||
+            amount <= 0
+        ) {
+
+            showBudgetMessage(
+                "Masukkan bulan dan jumlah anggaran dengan benar.",
+                "red"
+            );
+
+            return;
+        }
+
+        if (saveBudgetBtn) {
+            saveBudgetBtn.disabled = true;
+            saveBudgetBtn.textContent = "Menyimpan...";
+        }
+
+        try {
+
+            const budgetData = {
+
+                user_id: currentUser.id,
+
+                month: selectedMonth + "-01",
+
+                amount: amount
+            };
+
+            const { error } = await supabase
+                .from("monthly_budgets")
+                .upsert(budgetData, {
+                    onConflict: "user_id,month"
+                });
+
+            if (error) throw error;
+
+            currentMonthlyBudget = amount;
+
+            if (filterMonth) {
+                filterMonth.value = selectedMonth;
+            }
+
+            showBudgetMessage(
+                "Anggaran bulanan berhasil disimpan!",
+                "green"
+            );
+
+            renderTransactions();
+
+        } catch (error) {
+
+            showBudgetMessage(error.message, "red");
+
+        } finally {
+
+            if (saveBudgetBtn) {
+                saveBudgetBtn.disabled = false;
+                saveBudgetBtn.textContent = "Simpan Anggaran Bulanan";
+            }
+        }
+
+    });
+}
+
+// ======================================
+// 21. TAMPILAN ANGGARAN BULANAN
+// ======================================
+
+function renderBudgetSummary(expenseTotal) {
+
+    const budget = currentMonthlyBudget;
+    const used = expenseTotal;
+
+    const remaining = budget - used;
+
+    if (monthlyBudgetTotal) {
+        monthlyBudgetTotal.textContent = formatRupiah(budget);
+    }
+
+    if (monthlyBudgetUsed) {
+        monthlyBudgetUsed.textContent = formatRupiah(used);
+    }
+
+    if (monthlyBudgetRemaining) {
+        monthlyBudgetRemaining.textContent = formatRupiah(remaining);
+    }
+
+    if (budget <= 0) {
+
+        if (budgetPercentage) {
+            budgetPercentage.textContent = "0%";
+        }
+
+        if (budgetProgressBar) {
+            budgetProgressBar.style.width = "0%";
+            budgetProgressBar.style.background = "#16a34a";
+        }
+
+        if (budgetStatus) {
+            budgetStatus.textContent =
+                "Silakan tentukan anggaran bulanan Anda.";
+
+            budgetStatus.style.color = "#64748b";
+        }
+
+        return;
+    }
+
+    const percentage = (used / budget) * 100;
+
+    if (budgetPercentage) {
+        budgetPercentage.textContent =
+            percentage.toFixed(1) + "%";
+    }
+
+    if (budgetProgressBar) {
+        budgetProgressBar.style.width =
+            Math.min(percentage, 100) + "%";
+    }
+
+    if (percentage >= 100) {
+
+        if (budgetStatus) {
+            budgetStatus.textContent = used > budget
+                ? "Peringatan: Pengeluaran melebihi anggaran!"
+                : "Peringatan: Anggaran sudah habis.";
+
+            budgetStatus.style.color = "red";
+        }
+
+        if (budgetProgressBar) {
+            budgetProgressBar.style.background = "#dc2626";
+        }
+
+    } else {
+
+        if (budgetStatus) {
+            budgetStatus.textContent =
+                "Anggaran masih tersedia sebesar " +
+                formatRupiah(remaining);
+
+            budgetStatus.style.color = "green";
+        }
+
+        if (budgetProgressBar) {
+            budgetProgressBar.style.background = "#16a34a";
+        }
+    }
+}
+
+// ======================================
+// 22. RINGKASAN DASHBOARD
+// ======================================
+
+function renderTransactions() {
+
+    const selectedMonth =
+        filterMonth?.value || getCurrentMonth();
+
+    const { nextMonth } = getMonthRange(selectedMonth);
+
+    // Transaksi pada bulan yang dipilih
+
+    const periodTransactions = allTransactions.filter(item =>
+
+        item.transaction_date >= selectedMonth + "-01" &&
+        item.transaction_date < nextMonth
+
+    );
+
+    // Total pengeluaran bulan ini
+
+    const expenseTotal = periodTransactions.reduce(
+        (sum, item) => sum + Number(item.amount || 0),
+        0
+    );
+
+    // Tampilkan ringkasan anggaran
+
+    renderBudgetSummary(expenseTotal);
+
+    // Saldo dihitung dari dana awal Rp0 dikurangi seluruh pengeluaran
+    // sampai akhir bulan yang dipilih.
+
+    const balance = allTransactions
+        .filter(item => item.transaction_date < nextMonth)
+        .reduce(
+            (sum, item) => sum - Number(item.amount || 0),
+            0
+        );
+
+    if (totalExpense) {
+        totalExpense.textContent = formatRupiah(expenseTotal);
+    }
+
+    if (remainingBalance) {
+        remainingBalance.textContent = formatRupiah(balance);
+    }
+
+    if (totalTransactions) {
+        totalTransactions.textContent = periodTransactions.length;
+    }
+
+    // Rata-rata pengeluaran
+
+    const average = periodTransactions.length > 0
+        ? expenseTotal / periodTransactions.length
+        : 0;
+
+    if (averageExpense) {
+        averageExpense.textContent = formatRupiah(average);
+    }
+
+    // Kategori pengeluaran terbesar
+
+    const categoryTotals = {};
+
+    periodTransactions.forEach(item => {
+
+        const category = item.category || "Lainnya";
+
+        categoryTotals[category] =
+            (categoryTotals[category] || 0) +
+            Number(item.amount || 0);
+
+    });
+
+    const largestCategory = Object.entries(categoryTotals)
+        .sort((a, b) => b[1] - a[1])[0];
+
+    if (topCategory) {
+        topCategory.textContent =
+            largestCategory ? largestCategory[0] : "-";
+    }
+
+    if (topCategoryAmount) {
+        topCategoryAmount.textContent =
+            largestCategory
+                ? formatRupiah(largestCategory[1])
+                : "Rp0";
+    }
+
+    // Tampilkan tabel
+
+    renderTransactionTable(periodTransactions);
+}
+
+// ======================================
+// 23. TABEL RIWAYAT PENGELUARAN
+// ======================================
+
+function renderTransactionTable(transactions) {
+
+    if (!expenseList) return;
+
+    expenseList.innerHTML = "";
+
+    if (transactions.length === 0) {
+
+        expenseList.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Belum ada transaksi pada periode ini.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    transactions.forEach((item, index) => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+
+            index + 1,
+
+            formatDate(item.transaction_date),
+
+            item.category || "-",
+
+            item.description || "-",
+
+            formatRupiah(item.amount),
+
+            item.payment_method || "-"
+
+        ];
+
+        values.forEach((value, valueIndex) => {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = String(value);
+
+            if (valueIndex === 4) {
+                cell.className = "expense-amount";
+            }
+
+            row.appendChild(cell);
+
+        });
+
+        // Tombol hapus
+
+        const actionCell = document.createElement("td");
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "Hapus";
+
+        deleteButton.className = "delete-btn";
+
+        deleteButton.addEventListener("click", () => {
+            deleteTransaction(item.id);
+        });
+
+        actionCell.appendChild(deleteButton);
+
+        row.appendChild(actionCell);
+
+        expenseList.appendChild(row);
+
+    });
+}
+
+// ======================================
+// 24. MENGHAPUS TRANSAKSI
+// ======================================
+
+async function deleteTransaction(id) {
+
+    if (!currentUser) return;
+
+    const confirmed = confirm(
+        "Apakah Anda yakin ingin menghapus transaksi ini?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        const { error } = await supabase
+            .from("transactions")
+            .delete()
+            .eq("id", id)
+            .eq("user_id", currentUser.id);
+
+        if (error) throw error;
+
+        showExpenseMessage(
+            "Pengeluaran berhasil dihapus.",
+            "green"
+        );
+
+        await loadTransactions();
+
+    } catch (error) {
+
+        showExpenseMessage(error.message, "red");
+    }
+}
+
+// ======================================
+// 25. FILTER BULAN
+// ======================================
+
+if (filterMonth) {
+
+    filterMonth.addEventListener("change", async () => {
+
+        if (!filterMonth.value) return;
+
+        if (budgetMonth) {
+            budgetMonth.value = filterMonth.value;
+        }
+
+        await loadMonthlyBudget();
+
+    });
+}
+
+if (budgetMonth) {
+
+    budgetMonth.addEventListener("change", async () => {
+
+        if (!budgetMonth.value) return;
+
+        if (filterMonth) {
+            filterMonth.value = budgetMonth.value;
+        }
+
+        await loadMonthlyBudget();
+
+    });
+}
+
+// ======================================
+// 26. RESET DASHBOARD
+// ======================================
+
+function resetDashboard() {
+
+    if (totalExpense) totalExpense.textContent = "Rp0";
+
+    if (remainingBalance) {
+        remainingBalance.textContent = "Rp0";
+    }
+
+    if (totalTransactions) {
+        totalTransactions.textContent = "0";
+    }
+
+    if (averageExpense) {
+        averageExpense.textContent = "Rp0";
+    }
+
+    if (topCategory) {
+        topCategory.textContent = "-";
+    }
+
+    if (topCategoryAmount) {
+        topCategoryAmount.textContent = "Rp0";
+    }
+
+    if (expenseList) {
+        expenseList.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Belum ada transaksi.
+                </td>
+            </tr>
+        `;
+    }
+
+    if (expenseForm) {
+        expenseForm.reset();
+    }
+
+    if (expenseDate) {
+        expenseDate.value = getToday();
+    }
+
+    updateCategoryOptions();
+
+    currentMonthlyBudget = 0;
+
+    if (monthlyBudgetForm) {
+        monthlyBudgetForm.reset();
+    }
+
+    if (monthlyBudgetTotal) {
+        monthlyBudgetTotal.textContent = "Rp0";
+    }
+
+    if (monthlyBudgetUsed) {
+        monthlyBudgetUsed.textContent = "Rp0";
+    }
+
+    if (monthlyBudgetRemaining) {
+        monthlyBudgetRemaining.textContent = "Rp0";
+    }
+
+    if (budgetPercentage) {
+        budgetPercentage.textContent = "0%";
+    }
+
+    if (budgetProgressBar) {
+        budgetProgressBar.style.width = "0%";
+        updateWarnaSisaAnggaran(sisaAnggaran);
+    }
+
+    if (budgetStatus) {
+        budgetStatus.textContent =
+            "Silakan tentukan anggaran bulanan Anda.";
+
+        budgetStatus.style.color = "#64748b";
+    }
+
+    showBudgetMessage("");
+    showExpenseMessage("");
+}
+
+// ======================================
+// 27. JALANKAN APLIKASI
+// ======================================
+
+if (filterMonth) {
+    filterMonth.value = getCurrentMonth();
+}
+
+if (budgetMonth) {
+    budgetMonth.value = getCurrentMonth();
+}
+
+if (expenseDate) {
+    expenseDate.value = getToday();
+}
+
+updateCategoryOptions();
+
+checkSession();
+
+// ======================================
+// 28. SERVICE WORKER PWA
+// ======================================
+
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener("load", async () => {
+
+        try {
+
+            const registration =
+                await navigator.serviceWorker.register("./sw.js");
+
+            console.log(
+                "PWA berhasil didaftarkan:",
+                registration.scope
+            );
+
+        } catch (error) {
+
+            console.error(
+                "PWA gagal didaftarkan:",
+                error
+            );
+        }
+
+    });
+}
+function updateWarnaSisaAnggaran(sisaAnggaran) {
+    const elemen = document.getElementById("sisaAnggaran");
+
+    if (!elemen) return;
+
+    elemen.classList.remove("merah", "kuning", "hijau");
+
+    if (sisaAnggaran < 0) {
+        elemen.classList.add("merah");
+    } else if (sisaAnggaran <= 100000) {
+        elemen.classList.add("kuning");
+    } else {
+        elemen.classList.add("hijau");
+    }
+}
+
+async function loadTodayExpense() {
+    const today = new Date();
+
+    // Mengambil tanggal berdasarkan waktu lokal
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    const todayDate = `${year}-${month}-${day}`;
+
+    const { data: { user }, error: userError } =
+        await supabase.auth.getUser();
+
+    if (userError || !user) return;
+
+    const { data, error } = await supabase
+        .from("transactions")
+        .select("amount")
+        .eq("user_id", user.id)
+        .eq("type", "pengeluaran")
+        .eq("transaction_date", todayDate);
+
+    if (error) {
+        console.error("Gagal mengambil pengeluaran hari ini:", error);
+        return;
+    }
+
+    const totalToday = (data || []).reduce(
+        (total, item) => total + Number(item.amount || 0),
+        0
+    );
+
+    document.getElementById("todayExpense").textContent =
+        new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            maximumFractionDigits: 0
+        }).format(totalToday);
+
+    document.getElementById("todayExpenseDate").textContent =
+        `Tanggal ${day}-${month}-${year}`;
+}
