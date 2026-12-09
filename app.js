@@ -1,6 +1,5 @@
 
 
-
 const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_KEY
@@ -73,6 +72,264 @@ const monthlyBudgetRemaining = getElement("monthlyBudgetRemaining");
 const budgetPercentage = getElement("budgetPercentage");
 const budgetProgressBar = getElement("budgetProgressBar");
 const budgetStatus = getElement("budgetStatus");
+const monthlyBudgetList = getElement("monthlyBudgetList");
+
+// ======================================
+// MEMUAT SEMUA RIWAYAT ANGGARAN
+// ======================================
+
+async function loadAllMonthlyBudgets() {
+
+    if (!currentUser || !monthlyBudgetList) return;
+
+    monthlyBudgetList.innerHTML = `
+        <tr>
+            <td colspan="4" class="empty">
+                Memuat riwayat anggaran...
+            </td>
+        </tr>
+    `;
+
+    try {
+
+        const { data, error } = await supabase
+            .from("monthly_budgets")
+            .select("month, amount")
+            .eq("user_id", currentUser.id)
+            .order("month", { ascending: false });
+
+        if (error) throw error;
+
+        renderMonthlyBudgetTable(data || []);
+
+    } catch (error) {
+
+        console.error("Gagal memuat anggaran:", error);
+
+        monthlyBudgetList.innerHTML = `
+            <tr>
+                <td colspan="4" class="empty">
+                    Gagal memuat riwayat anggaran.
+                </td>
+            </tr>
+        `;
+
+        showBudgetMessage(error.message, "red");
+    }
+}
+
+
+// ======================================
+// FORMAT BULAN
+// ======================================
+
+function formatBudgetMonth(month) {
+
+    const date = new Date(month + "T00:00:00");
+
+    return date.toLocaleDateString("id-ID", {
+        month: "long",
+        year: "numeric"
+    });
+}
+
+
+// ======================================
+// MENAMPILKAN TABEL ANGGARAN
+// ======================================
+
+function renderMonthlyBudgetTable(budgets) {
+
+    if (!monthlyBudgetList) return;
+
+    monthlyBudgetList.innerHTML = "";
+
+    if (budgets.length === 0) {
+
+        monthlyBudgetList.innerHTML = `
+            <tr>
+                <td colspan="4" class="empty">
+                    Belum ada riwayat anggaran.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    budgets.forEach((item, index) => {
+
+        const row = document.createElement("tr");
+
+        // Nomor
+        const numberCell = document.createElement("td");
+        numberCell.textContent = index + 1;
+
+        // Bulan
+        const monthCell = document.createElement("td");
+        monthCell.textContent = formatBudgetMonth(item.month);
+
+        // Nominal
+        const amountCell = document.createElement("td");
+        amountCell.textContent = formatRupiah(item.amount);
+        amountCell.className = "expense-amount";
+
+        // Aksi
+        const actionCell = document.createElement("td");
+
+        const editButton = document.createElement("button");
+
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.className = "edit-budget-btn";
+
+        editButton.addEventListener("click", () => {
+
+            editMonthlyBudget(item.month, item.amount);
+
+        });
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.textContent = "Hapus";
+        deleteButton.className = "delete-btn";
+
+        deleteButton.addEventListener("click", () => {
+
+            deleteMonthlyBudgetByMonth(item.month);
+
+        });
+
+        actionCell.appendChild(editButton);
+        actionCell.appendChild(deleteButton);
+
+        row.appendChild(numberCell);
+        row.appendChild(monthCell);
+        row.appendChild(amountCell);
+        row.appendChild(actionCell);
+
+        monthlyBudgetList.appendChild(row);
+
+    });
+
+}
+
+// ======================================
+// EDIT ANGGARAN BULANAN
+// ======================================
+
+function editMonthlyBudget(month, amount) {
+
+    if (!budgetMonth || !budgetAmount) return;
+
+    // Masukkan data lama ke formulir
+    budgetMonth.value = month.substring(0, 7);
+
+    budgetAmount.value = amount;
+
+    // Arahkan filter dashboard ke bulan tersebut
+    if (filterMonth) {
+        filterMonth.value = month.substring(0, 7);
+    }
+
+    // Muat ringkasan bulan yang dipilih
+    loadMonthlyBudget(month.substring(0, 7));
+
+    // Ubah teks tombol
+    if (saveBudgetBtn) {
+        saveBudgetBtn.textContent = "Perbarui Anggaran";
+    }
+
+    showBudgetMessage(
+        "Silakan ubah nominal anggaran, kemudian tekan Perbarui Anggaran.",
+        "blue"
+    );
+
+    // Arahkan pengguna ke formulir
+    monthlyBudgetForm.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+    budgetAmount.focus();
+}
+// ======================================
+// HAPUS ANGGARAN BULANAN
+// ======================================
+
+async function deleteMonthlyBudgetByMonth(month) {
+
+    if (!currentUser) return;
+
+    const monthValue = month.substring(0, 7);
+
+    const confirmed = confirm(
+        "Apakah Anda yakin ingin menghapus anggaran bulan " +
+        formatBudgetMonth(month) +
+        "?\n\nRiwayat pengeluaran tidak akan ikut terhapus."
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        const { data, error } = await supabase
+            .from("monthly_budgets")
+            .delete()
+            .eq("user_id", currentUser.id)
+            .eq("month", month)
+            .select("month");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+
+            throw new Error(
+                "Anggaran tidak ditemukan atau tidak memiliki izin untuk dihapus."
+            );
+
+        }
+
+        // Jika anggaran yang dihapus adalah bulan aktif
+        if (currentBudgetMonth === monthValue) {
+
+            currentMonthlyBudget = 0;
+
+            currentBudgetMonth = monthValue;
+
+            if (budgetAmount) {
+                budgetAmount.value = "";
+            }
+
+        }
+
+        showBudgetMessage(
+            "Anggaran " + formatBudgetMonth(month) +
+            " berhasil dihapus.",
+            "green"
+        );
+
+        // Perbarui tabel riwayat
+        await loadAllMonthlyBudgets();
+
+        // Perbarui ringkasan dashboard
+        await loadMonthlyBudget(
+            filterMonth?.value || getCurrentMonth()
+        );
+
+    } catch (error) {
+
+        console.error("Gagal menghapus anggaran:", error);
+
+        showBudgetMessage(
+            "Gagal menghapus anggaran: " + error.message,
+            "red"
+        );
+
+    }
+
+}
 
 // ======================================
 // 6. STATE APLIKASI
@@ -707,7 +964,8 @@ async function loadTransactions() {
         allTransactions = data || [];
 
         await loadMonthlyBudget();
-        await loadTodayExpense();
+await loadAllMonthlyBudgets();
+await loadTodayExpense();
 
     } catch (error) {
 
@@ -858,12 +1116,20 @@ if (monthlyBudgetForm) {
             if (filterMonth) filterMonth.value = selectedMonth;
             if (budgetMonth) budgetMonth.value = selectedMonth;
 
-            showBudgetMessage(
-                "Anggaran bulanan berhasil disimpan!",
-                "green"
-            );
+        showBudgetMessage(
+    "Anggaran bulanan berhasil disimpan atau diperbarui!",
+    "green"
+);
 
-            await loadMonthlyBudget(selectedMonth);
+await loadMonthlyBudget(selectedMonth);
+
+// Perbarui daftar seluruh anggaran
+await loadAllMonthlyBudgets();
+
+// Kembalikan teks tombol
+if (saveBudgetBtn) {
+    saveBudgetBtn.textContent = "Simpan Dana Bulanan";
+}
 
         } catch (error) {
 
@@ -1491,9 +1757,10 @@ updateCategoryOptions();
 
 // Membuat kalender pengeluaran harian
 initializeExpenseCalendar();
-
+initializeDeleteBudgetButton();
 // Memeriksa sesi login
 checkSession();
+
 
 // ======================================
 // 28. SERVICE WORKER PWA

@@ -105,13 +105,7 @@
                     <button type="submit" class="save-btn" id="saveBudgetBtn">
                         Simpan Dana Bulanan
                     </button>
-                    <button
-    type="button"
-    class="delete-budget-btn"
-    id="deleteBudgetBtn"
->
-    Hapus Anggaran
-</button>
+     
 
                     <p id="budgetMessage"></p>
                 </form>
@@ -132,7 +126,7 @@
                         <h2 id="monthlyBudgetRemaining">Rp0</h2>
                     </div>
                     <div class="summary-card">
-   <div class="summary-card">
+   
     <div class="summary-title">
         Total Pengeluaran
     </div>
@@ -172,6 +166,40 @@
                         Silakan Isi Dana Bulanan Anda.
                     </small>
                 </div>
+                <!-- DAFTAR RIWAYAT ANGGARAN BULANAN -->
+<div class="budget-history">
+
+    <div class="section-heading">
+        <div>
+            <h3>Riwayat Anggaran Bulanan</h3>
+            <p>
+                Lihat, ubah, dan hapus anggaran dari setiap bulan.
+            </p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Bulan</th>
+                    <th>Jumlah Anggaran</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="monthlyBudgetList">
+                <tr>
+                    <td colspan="4" class="empty">
+                        Memuat riwayat anggaran...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
             </section>
             
 

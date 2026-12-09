@@ -681,3 +681,56 @@ label[for="selectedExpenseDate"] {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+/* ==================================
+   RIWAYAT ANGGARAN BULANAN
+================================== */
+
+.budget-history {
+    margin-top: 30px;
+    padding-top: 25px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.budget-history .section-heading {
+    margin-bottom: 18px;
+}
+
+.edit-budget-btn,
+.delete-btn {
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 3px;
+}
+
+.edit-budget-btn {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.edit-budget-btn:hover {
+    background: #bfdbfe;
+}
+
+.delete-btn {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.delete-btn:hover {
+    background: #fecaca;
+}
+
+.edit-budget-btn:disabled,
+.delete-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#monthlyBudgetList td {
+    vertical-align: middle;
+}
