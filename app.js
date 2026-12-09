@@ -1,11 +1,4 @@
 
-import { createClient } from
-"https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-
-// ======================================
-// 1. KONFIGURASI SUPABASE
-// ======================================
-
 
 
 const supabase = createClient(
@@ -50,6 +43,7 @@ const expenseMessage = getElement("expenseMessage");
 
 const expenseList = getElement("expenseList");
 const filterMonth = getElement("filterMonth");
+const selectedExpenseDate = getElement("selectedExpenseDate");
 
 // ======================================
 // 4. ELEMEN RINGKASAN
@@ -165,38 +159,100 @@ function getMonthRange(monthValue) {
 
     return { startDate, nextMonth };
 }
+// ======================================
+// TOTAL PENGELUARAN BERDASARKAN TANGGAL
+// ======================================
 
+function updateDailyExpense() {
+
+    const calendar = getElement("selectedExpenseDate");
+    const totalElement = getElement("todayExpense");
+    const dateLabel = getElement("todayExpenseDate");
+
+    if (!totalElement) return;
+
+    const chosenDate = calendar?.value || getToday();
+
+    const totalForDate = (allTransactions || [])
+        .filter(item =>
+            item.type === "pengeluaran" &&
+            item.transaction_date === chosenDate
+        )
+        .reduce(
+            (total, item) =>
+                total + Number(item.amount || 0),
+            0
+        );
+
+    totalElement.textContent = formatRupiah(totalForDate);
+
+    if (dateLabel) {
+        dateLabel.textContent =
+            "Tanggal " + formatDate(chosenDate);
+    }
+}
+
+
+// Fungsi lama tetap dipertahankan
 async function loadTodayExpense() {
-    if (!currentUser) return;
 
-    const todayDate = getToday();
+    updateDailyExpense();
 
-    const { data, error } = await supabase
-        .from("transactions")
-        .select("amount")
-        .eq("user_id", currentUser.id)
-        .eq("type", "pengeluaran")
-        .eq("transaction_date", todayDate);
+}
 
-    if (error) {
-        console.error("Gagal mengambil pengeluaran hari ini:", error);
-        return;
+
+// ======================================
+// MEMBUAT KALENDER PENGELUARAN
+// ======================================
+
+function initializeExpenseCalendar() {
+
+    const totalElement = getElement("todayExpense");
+
+    if (!totalElement) return;
+
+    let calendar = getElement("selectedExpenseDate");
+
+    // Membuat kalender otomatis jika belum tersedia di HTML
+    if (!calendar) {
+
+        calendar = document.createElement("input");
+
+        calendar.type = "date";
+        calendar.id = "selectedExpenseDate";
+
+        calendar.setAttribute(
+            "aria-label",
+            "Pilih tanggal pengeluaran"
+        );
+
+        const label = document.createElement("label");
+
+        label.htmlFor = "selectedExpenseDate";
+        label.textContent = "Pilih tanggal";
+
+        const parent = totalElement.parentElement;
+
+        parent.insertBefore(label, totalElement);
+        parent.insertBefore(calendar, totalElement);
     }
 
-    const totalToday = (data || []).reduce(
-        (total, item) => total + Number(item.amount || 0),
-        0
-    );
-
-    if (getElement("todayExpense")) {
-        getElement("todayExpense").textContent =
-            formatRupiah(totalToday);
+    if (!calendar.value) {
+        calendar.value = getToday();
     }
 
-    if (getElement("todayExpenseDate")) {
-        getElement("todayExpenseDate").textContent =
-            "Tanggal " + formatDate(todayDate);
+    // Agar event tidak dipasang berulang kali
+    if (calendar.dataset.listenerAttached !== "true") {
+
+        calendar.addEventListener(
+            "change",
+            updateDailyExpense
+        );
+
+        calendar.dataset.listenerAttached = "true";
     }
+
+    updateDailyExpense();
 }
 
 // ======================================
@@ -823,6 +879,152 @@ if (monthlyBudgetForm) {
 
     });
 }
+// ======================================
+// 20A. TOMBOL HAPUS ANGGARAN BULANAN
+// ======================================
+
+function initializeDeleteBudgetButton() {
+
+    if (!saveBudgetBtn) return;
+
+    // Hindari membuat tombol lebih dari satu
+    if (getElement("deleteBudgetBtn")) return;
+
+    const deleteButton = document.createElement("button");
+
+    deleteButton.type = "button";
+    deleteButton.id = "deleteBudgetBtn";
+    deleteButton.textContent = "Hapus Anggaran";
+
+    deleteButton.className = "delete-budget-btn";
+
+    deleteButton.style.marginTop = "10px";
+    deleteButton.style.background = "#dc2626";
+    deleteButton.style.color = "#ffffff";
+    deleteButton.style.border = "none";
+    deleteButton.style.padding = "10px 16px";
+    deleteButton.style.borderRadius = "8px";
+    deleteButton.style.cursor = "pointer";
+
+    saveBudgetBtn.insertAdjacentElement(
+        "afterend",
+        deleteButton
+    );
+
+    deleteButton.addEventListener(
+        "click",
+        deleteMonthlyBudget
+    );
+}
+
+
+// ======================================
+// HAPUS ANGGARAN BULANAN
+// ======================================
+
+async function deleteMonthlyBudget() {
+    // Hubungkan tombol Hapus Anggaran secara langsung
+const deleteBudgetButton = document.getElementById("deleteBudgetBtn");
+
+if (deleteBudgetButton) {
+    deleteBudgetButton.addEventListener("click", function () {
+        console.log("Tombol Hapus Anggaran berhasil diklik.");
+        deleteMonthlyBudget();
+    });
+} else {
+    console.error("Tombol deleteBudgetBtn tidak ditemukan.");
+}
+
+    if (!currentUser) {
+        showBudgetMessage(
+            "Silakan login terlebih dahulu.",
+            "red"
+        );
+        return;
+    }
+
+    const selectedMonth = budgetMonth?.value || "";
+
+    if (!selectedMonth) {
+        showBudgetMessage(
+            "Silakan pilih bulan anggaran.",
+            "red"
+        );
+        return;
+    }
+
+    const monthDate = selectedMonth + "-01";
+
+    const confirmed = confirm(
+        `Apakah Anda yakin ingin menghapus anggaran bulan ${selectedMonth}?`
+    );
+
+    if (!confirmed) return;
+
+    if (deleteBudgetBtn) {
+        deleteBudgetBtn.disabled = true;
+        deleteBudgetBtn.textContent = "Menghapus...";
+    }
+
+    try {
+
+        const { data, error } = await supabase
+            .from("monthly_budgets")
+            .delete()
+            .eq("user_id", currentUser.id)
+            .eq("month", monthDate)
+            .select();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data || data.length === 0) {
+
+            showBudgetMessage(
+                "Anggaran tidak ditemukan atau tidak memiliki izin untuk dihapus.",
+                "red"
+            );
+
+        } else {
+
+            currentMonthlyBudget = 0;
+            currentBudgetMonth = selectedMonth;
+
+            if (budgetAmount) {
+                budgetAmount.value = "";
+            }
+
+            renderTransactions();
+
+            showBudgetMessage(
+                "Anggaran berhasil dihapus. Riwayat pengeluaran tetap tersimpan.",
+                "green"
+            );
+
+        }
+
+        await loadMonthlyBudget(selectedMonth);
+
+    } catch (error) {
+
+        console.error("Kesalahan menghapus anggaran:", error);
+
+        showBudgetMessage(
+            "Gagal menghapus anggaran: " + error.message,
+            "red"
+        );
+
+    } finally {
+
+        if (deleteBudgetBtn) {
+            deleteBudgetBtn.disabled = false;
+            deleteBudgetBtn.textContent = "Hapus Anggaran";
+        }
+
+    }
+
+}
 
 // ======================================
 // 21. TAMPILAN ANGGARAN BULANAN
@@ -1285,6 +1487,12 @@ if (expenseDate) {
 
 updateCategoryOptions();
 
+
+
+// Membuat kalender pengeluaran harian
+initializeExpenseCalendar();
+
+// Memeriksa sesi login
 checkSession();
 
 // ======================================

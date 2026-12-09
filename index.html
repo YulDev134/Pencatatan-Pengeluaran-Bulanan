@@ -105,6 +105,13 @@
                     <button type="submit" class="save-btn" id="saveBudgetBtn">
                         Simpan Dana Bulanan
                     </button>
+                    <button
+    type="button"
+    class="delete-budget-btn"
+    id="deleteBudgetBtn"
+>
+    Hapus Anggaran
+</button>
 
                     <p id="budgetMessage"></p>
                 </form>
@@ -125,15 +132,29 @@
                         <h2 id="monthlyBudgetRemaining">Rp0</h2>
                     </div>
                     <div class="summary-card">
+   <div class="summary-card">
     <div class="summary-title">
-        Total Pengeluaran Hari Ini
+        Total Pengeluaran
+    </div>
+
+    <div class="form-group">
+        <label for="selectedExpenseDate">
+            Pilih Tanggal
+        </label>
+
+        <input
+            type="date"
+            id="selectedExpenseDate"
+        >
     </div>
 
     <div class="summary-value" id="todayExpense">
         Rp0
     </div>
 
-    <small id="todayExpenseDate"></small>
+    <small id="todayExpenseDate">
+        Pengeluaran pada tanggal terpilih
+    </small>
 </div>
                 </div>
 
