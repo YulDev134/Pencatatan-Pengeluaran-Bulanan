@@ -1,11 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catatan Keuangan</title>
+
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
+
     <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,12 +23,20 @@
             <p id="subtitle">Silakan login ke akun Anda</p>
 
             <form id="authForm">
-                <input type="email" id="email"
-                       placeholder="Masukkan email" required>
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Masukkan email"
+                    required
+                >
 
-                <input type="password" id="password"
-                       placeholder="Masukkan password"
-                       minlength="6" required>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Masukkan password"
+                    minlength="6"
+                    required
+                >
 
                 <button type="submit" id="submitBtn">Login</button>
             </form>
@@ -53,7 +64,7 @@
 
             <div class="profile">
                 <span id="userEmail"></span>
-                <button id="logoutBtn" class="logout-btn" type="button">
+                <button class="logout-btn" id="logoutBtn" type="button">
                     Logout
                 </button>
             </div>
@@ -61,6 +72,7 @@
 
         <main class="main-content">
 
+            <!-- HEADER DASHBOARD -->
             <section class="welcome">
                 <div>
                     <h1>Dashboard Keuangan</h1>
@@ -73,12 +85,14 @@
                 </div>
             </section>
 
-            <!-- ANGGARAN PENGELUARAN BULANAN -->
+            <!-- ANGGARAN BULANAN -->
             <section class="content-card budget-card">
                 <div class="section-heading">
                     <div>
                         <h2>Anggaran Pengeluaran Bulanan</h2>
-                        <p>Tentukan batas uang yang akan digunakan selama satu bulan.</p>
+                        <p>
+                            Tentukan batas uang yang akan digunakan selama satu bulan.
+                        </p>
                     </div>
                 </div>
 
@@ -94,9 +108,9 @@
                             <input
                                 type="number"
                                 id="budgetAmount"
-                                placeholder="Contoh: 2000000"
                                 min="1"
                                 step="1"
+                                placeholder="Contoh: 2000000"
                                 required
                             >
                         </div>
@@ -105,7 +119,6 @@
                     <button type="submit" class="save-btn" id="saveBudgetBtn">
                         Simpan Dana Bulanan
                     </button>
-     
 
                     <p id="budgetMessage"></p>
                 </form>
@@ -125,31 +138,21 @@
                         <span>Sisa Dana Bulanan</span>
                         <h2 id="monthlyBudgetRemaining">Rp0</h2>
                     </div>
+
                     <div class="summary-card">
-   
-    <div class="summary-title">
-        Total Pengeluaran
-    </div>
+                        <div class="summary-title">Total Pengeluaran</div>
 
-    <div class="form-group">
-        <label for="selectedExpenseDate">
-            Pilih Tanggal
-        </label>
+                        <div class="form-group">
+                            <label for="selectedExpenseDate">Pilih Tanggal</label>
+                            <input type="date" id="selectedExpenseDate">
+                        </div>
 
-        <input
-            type="date"
-            id="selectedExpenseDate"
-        >
-    </div>
+                        <div class="summary-value" id="todayExpense">Rp0</div>
 
-    <div class="summary-value" id="todayExpense">
-        Rp0
-    </div>
-
-    <small id="todayExpenseDate">
-        Pengeluaran pada tanggal terpilih
-    </small>
-</div>
+                        <small id="todayExpenseDate">
+                            Pengeluaran pada tanggal terpilih
+                        </small>
+                    </div>
                 </div>
 
                 <div class="budget-progress-container">
@@ -166,42 +169,40 @@
                         Silakan Isi Dana Bulanan Anda.
                     </small>
                 </div>
-                <!-- DAFTAR RIWAYAT ANGGARAN BULANAN -->
-<div class="budget-history">
 
-    <div class="section-heading">
-        <div>
-            <h3>Riwayat Anggaran Bulanan</h3>
-            <p>
-                Lihat, ubah, dan hapus anggaran dari setiap bulan.
-            </p>
-        </div>
-    </div>
+                <!-- RIWAYAT ANGGARAN -->
+                <div class="budget-history">
+                    <div class="section-heading">
+                        <div>
+                            <h3>Riwayat Anggaran Bulanan</h3>
+                            <p>
+                                Lihat, ubah, dan hapus anggaran dari setiap bulan.
+                            </p>
+                        </div>
+                    </div>
 
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Bulan</th>
-                    <th>Jumlah Anggaran</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Bulan</th>
+                                    <th>Jumlah Anggaran</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
 
-            <tbody id="monthlyBudgetList">
-                <tr>
-                    <td colspan="4" class="empty">
-                        Memuat riwayat anggaran...
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-</div>
+                            <tbody id="monthlyBudgetList">
+                                <tr>
+                                    <td colspan="4" class="empty">
+                                        Memuat riwayat anggaran...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
-            
 
             <!-- RINGKASAN KEUANGAN -->
             <section class="summary-grid">
@@ -248,16 +249,13 @@
                 <div class="section-heading">
                     <div>
                         <h2>Tambah Pengeluaran</h2>
-                        <p>Catat barang yang dibeli, harga, dan metode pembayarannya.</p>
+                        <p>
+                            Catat barang yang dibeli, harga, dan metode pembayarannya.
+                        </p>
                     </div>
                 </div>
 
                 <form id="expenseForm">
-
-                    <!-- Nilai tetap untuk kompatibilitas dengan JavaScript lama.
-                         Tidak ditampilkan sebagai pilihan kepada pengguna. -->
-                    <input type="hidden" id="transactionType" value="pengeluaran">
-
                     <div class="form-grid">
 
                         <div class="form-group">
@@ -285,8 +283,8 @@
                             <input
                                 type="text"
                                 id="expenseNote"
-                                placeholder="Contoh: Beras 5 kg"
                                 maxlength="150"
+                                placeholder="Contoh: Beras 5 kg"
                                 required
                             >
                         </div>
@@ -296,9 +294,9 @@
                             <input
                                 type="number"
                                 id="expenseAmount"
-                                placeholder="Contoh: 75000"
                                 min="1"
                                 step="1"
+                                placeholder="Contoh: 75000"
                                 required
                             >
                         </div>
@@ -332,7 +330,9 @@
                 <div class="section-heading">
                     <div>
                         <h2>Riwayat Pengeluaran</h2>
-                        <p>Daftar pembelian berdasarkan periode yang dipilih.</p>
+                        <p>
+                            Daftar pembelian berdasarkan periode yang dipilih.
+                        </p>
                     </div>
                 </div>
 
@@ -365,6 +365,5 @@
     </div>
 
     <script type="module" src="app.js"></script>
-
 </body>
 </html>

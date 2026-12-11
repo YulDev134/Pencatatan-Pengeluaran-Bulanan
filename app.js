@@ -1,5 +1,7 @@
 
 
+
+
 const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_KEY
@@ -8,7 +10,6 @@ const supabase = createClient(
 // ======================================
 // 2. ELEMEN AUTENTIKASI
 // ======================================
-
 
 const getElement = (id) => document.getElementById(id);
 
@@ -79,7 +80,6 @@ const monthlyBudgetList = getElement("monthlyBudgetList");
 // ======================================
 
 async function loadAllMonthlyBudgets() {
-
     if (!currentUser || !monthlyBudgetList) return;
 
     monthlyBudgetList.innerHTML = `
@@ -91,7 +91,6 @@ async function loadAllMonthlyBudgets() {
     `;
 
     try {
-
         const { data, error } = await supabase
             .from("monthly_budgets")
             .select("month, amount")
@@ -101,9 +100,7 @@ async function loadAllMonthlyBudgets() {
         if (error) throw error;
 
         renderMonthlyBudgetTable(data || []);
-
     } catch (error) {
-
         console.error("Gagal memuat anggaran:", error);
 
         monthlyBudgetList.innerHTML = `
@@ -118,13 +115,11 @@ async function loadAllMonthlyBudgets() {
     }
 }
 
-
 // ======================================
 // FORMAT BULAN
 // ======================================
 
 function formatBudgetMonth(month) {
-
     const date = new Date(month + "T00:00:00");
 
     return date.toLocaleDateString("id-ID", {
@@ -133,19 +128,16 @@ function formatBudgetMonth(month) {
     });
 }
 
-
 // ======================================
 // MENAMPILKAN TABEL ANGGARAN
 // ======================================
 
 function renderMonthlyBudgetTable(budgets) {
-
     if (!monthlyBudgetList) return;
 
     monthlyBudgetList.innerHTML = "";
 
     if (budgets.length === 0) {
-
         monthlyBudgetList.innerHTML = `
             <tr>
                 <td colspan="4" class="empty">
@@ -158,47 +150,36 @@ function renderMonthlyBudgetTable(budgets) {
     }
 
     budgets.forEach((item, index) => {
-
         const row = document.createElement("tr");
 
-        // Nomor
         const numberCell = document.createElement("td");
         numberCell.textContent = index + 1;
 
-        // Bulan
         const monthCell = document.createElement("td");
         monthCell.textContent = formatBudgetMonth(item.month);
 
-        // Nominal
         const amountCell = document.createElement("td");
         amountCell.textContent = formatRupiah(item.amount);
         amountCell.className = "expense-amount";
 
-        // Aksi
         const actionCell = document.createElement("td");
 
         const editButton = document.createElement("button");
-
         editButton.type = "button";
         editButton.textContent = "Edit";
         editButton.className = "edit-budget-btn";
 
         editButton.addEventListener("click", () => {
-
             editMonthlyBudget(item.month, item.amount);
-
         });
 
         const deleteButton = document.createElement("button");
-
         deleteButton.type = "button";
         deleteButton.textContent = "Hapus";
         deleteButton.className = "delete-btn";
 
         deleteButton.addEventListener("click", () => {
-
             deleteMonthlyBudgetByMonth(item.month);
-
         });
 
         actionCell.appendChild(editButton);
@@ -210,9 +191,7 @@ function renderMonthlyBudgetTable(budgets) {
         row.appendChild(actionCell);
 
         monthlyBudgetList.appendChild(row);
-
     });
-
 }
 
 // ======================================
@@ -220,23 +199,17 @@ function renderMonthlyBudgetTable(budgets) {
 // ======================================
 
 function editMonthlyBudget(month, amount) {
-
     if (!budgetMonth || !budgetAmount) return;
 
-    // Masukkan data lama ke formulir
     budgetMonth.value = month.substring(0, 7);
-
     budgetAmount.value = amount;
 
-    // Arahkan filter dashboard ke bulan tersebut
     if (filterMonth) {
         filterMonth.value = month.substring(0, 7);
     }
 
-    // Muat ringkasan bulan yang dipilih
     loadMonthlyBudget(month.substring(0, 7));
 
-    // Ubah teks tombol
     if (saveBudgetBtn) {
         saveBudgetBtn.textContent = "Perbarui Anggaran";
     }
@@ -246,7 +219,6 @@ function editMonthlyBudget(month, amount) {
         "blue"
     );
 
-    // Arahkan pengguna ke formulir
     monthlyBudgetForm.scrollIntoView({
         behavior: "smooth",
         block: "center"
@@ -254,12 +226,12 @@ function editMonthlyBudget(month, amount) {
 
     budgetAmount.focus();
 }
+
 // ======================================
 // HAPUS ANGGARAN BULANAN
 // ======================================
 
 async function deleteMonthlyBudgetByMonth(month) {
-
     if (!currentUser) return;
 
     const monthValue = month.substring(0, 7);
@@ -273,7 +245,6 @@ async function deleteMonthlyBudgetByMonth(month) {
     if (!confirmed) return;
 
     try {
-
         const { data, error } = await supabase
             .from("monthly_budgets")
             .delete()
@@ -284,24 +255,18 @@ async function deleteMonthlyBudgetByMonth(month) {
         if (error) throw error;
 
         if (!data || data.length === 0) {
-
             throw new Error(
                 "Anggaran tidak ditemukan atau tidak memiliki izin untuk dihapus."
             );
-
         }
 
-        // Jika anggaran yang dihapus adalah bulan aktif
         if (currentBudgetMonth === monthValue) {
-
             currentMonthlyBudget = 0;
-
             currentBudgetMonth = monthValue;
 
             if (budgetAmount) {
                 budgetAmount.value = "";
             }
-
         }
 
         showBudgetMessage(
@@ -310,25 +275,19 @@ async function deleteMonthlyBudgetByMonth(month) {
             "green"
         );
 
-        // Perbarui tabel riwayat
         await loadAllMonthlyBudgets();
 
-        // Perbarui ringkasan dashboard
         await loadMonthlyBudget(
             filterMonth?.value || getCurrentMonth()
         );
-
     } catch (error) {
-
         console.error("Gagal menghapus anggaran:", error);
 
         showBudgetMessage(
             "Gagal menghapus anggaran: " + error.message,
             "red"
         );
-
     }
-
 }
 
 // ======================================
@@ -341,21 +300,6 @@ let allTransactions = [];
 let currentMonthlyBudget = 0;
 let currentBudgetMonth = "";
 let monthlyBudgetRequestId = 0;
-
-// ======================================
-// 7. KATEGORI PENGELUARAN
-// ======================================
-
-const expenseCategories = [
-    "Makanan",
-    "Transportasi",
-    "Belanja",
-    "Tagihan",
-    "Kesehatan",
-    "Hiburan",
-    "Pendidikan",
-    "Lainnya"
-];
 
 // ======================================
 // 8. FORMAT RUPIAH DAN TANGGAL
@@ -416,12 +360,12 @@ function getMonthRange(monthValue) {
 
     return { startDate, nextMonth };
 }
+
 // ======================================
 // TOTAL PENGELUARAN BERDASARKAN TANGGAL
 // ======================================
 
 function updateDailyExpense() {
-
     const calendar = getElement("selectedExpenseDate");
     const totalElement = getElement("todayExpense");
     const dateLabel = getElement("todayExpenseDate");
@@ -447,69 +391,6 @@ function updateDailyExpense() {
         dateLabel.textContent =
             "Tanggal " + formatDate(chosenDate);
     }
-}
-
-
-// Fungsi lama tetap dipertahankan
-async function loadTodayExpense() {
-
-    updateDailyExpense();
-
-}
-
-
-// ======================================
-// MEMBUAT KALENDER PENGELUARAN
-// ======================================
-
-function initializeExpenseCalendar() {
-
-    const totalElement = getElement("todayExpense");
-
-    if (!totalElement) return;
-
-    let calendar = getElement("selectedExpenseDate");
-
-    // Membuat kalender otomatis jika belum tersedia di HTML
-    if (!calendar) {
-
-        calendar = document.createElement("input");
-
-        calendar.type = "date";
-        calendar.id = "selectedExpenseDate";
-
-        calendar.setAttribute(
-            "aria-label",
-            "Pilih tanggal pengeluaran"
-        );
-
-        const label = document.createElement("label");
-
-        label.htmlFor = "selectedExpenseDate";
-        label.textContent = "Pilih tanggal";
-
-        const parent = totalElement.parentElement;
-
-        parent.insertBefore(label, totalElement);
-        parent.insertBefore(calendar, totalElement);
-    }
-
-    if (!calendar.value) {
-        calendar.value = getToday();
-    }
-
-    // Agar event tidak dipasang berulang kali
-    if (calendar.dataset.listenerAttached !== "true") {
-
-        calendar.addEventListener(
-            "change",
-            updateDailyExpense
-        );
-
-        calendar.dataset.listenerAttached = "true";
-    }
-
-    updateDailyExpense();
 }
 
 // ======================================
@@ -538,48 +419,11 @@ function showAuthMessage(text, color = "black") {
 }
 
 // ======================================
-// 10. MENGATUR KATEGORI
-// ======================================
-
-function updateCategoryOptions() {
-    if (!expenseCategory) return;
-
-    const previousValue = expenseCategory.value;
-
-    expenseCategory.innerHTML =
-        '<option value="">Pilih kategori</option>';
-
-    expenseCategories.forEach(category => {
-        const option = document.createElement("option");
-
-        option.value = category;
-        option.textContent = category;
-
-        expenseCategory.appendChild(option);
-    });
-
-    if (expenseCategories.includes(previousValue)) {
-        expenseCategory.value = previousValue;
-    }
-
-    if (saveTransactionBtn) {
-        saveTransactionBtn.textContent = "+ Simpan Pengeluaran";
-    }
-
-    if (expenseNote) {
-        expenseNote.placeholder =
-            "Contoh: Makan siang / belanja bulanan";
-    }
-}
-
-// ======================================
 // 11. LOGIN DAN DASHBOARD
 // ======================================
 
 function renderSession(session) {
-
     if (session && session.user) {
-
         currentUser = session.user;
 
         if (authPage) authPage.hidden = true;
@@ -600,9 +444,7 @@ function renderSession(session) {
         if (budgetMonth && !budgetMonth.value) {
             budgetMonth.value = filterMonth?.value || getCurrentMonth();
         }
-
     } else {
-
         currentUser = null;
         allTransactions = [];
         currentMonthlyBudget = 0;
@@ -630,24 +472,19 @@ function renderSession(session) {
 // ======================================
 
 if (toggleMode) {
-
     toggleMode.addEventListener("click", function(e) {
-
         e.preventDefault();
 
         isRegister = !isRegister;
 
         if (isRegister) {
-
             if (submitBtn) submitBtn.textContent = "Daftar Akun";
             if (toggleText) toggleText.textContent = "Sudah punya akun?";
 
             toggleMode.textContent = "Login";
 
             if (subtitle) subtitle.textContent = "Buat akun baru";
-
         } else {
-
             if (submitBtn) submitBtn.textContent = "Login";
             if (toggleText) toggleText.textContent = "Belum punya akun?";
 
@@ -669,9 +506,7 @@ if (toggleMode) {
 // ======================================
 
 if (authForm) {
-
     authForm.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         const email = emailInput?.value.trim() || "";
@@ -690,18 +525,14 @@ if (authForm) {
         showAuthMessage("Sedang memproses...", "black");
 
         try {
-
             let result;
 
             if (isRegister) {
-
                 result = await supabase.auth.signUp({
                     email,
                     password
                 });
-
             } else {
-
                 result = await supabase.auth.signInWithPassword({
                     email,
                     password
@@ -713,15 +544,12 @@ if (authForm) {
             }
 
             if (result.data.session) {
-
                 showAuthMessage("Berhasil masuk!", "green");
 
                 renderSession(result.data.session);
 
                 await loadTransactions();
-
             } else {
-
                 showAuthMessage(
                     isRegister
                         ? "Registrasi berhasil. Silakan login jika akun sudah aktif."
@@ -729,13 +557,9 @@ if (authForm) {
                     "green"
                 );
             }
-
         } catch (error) {
-
             showAuthMessage(error.message, "red");
-
         } finally {
-
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.textContent = isRegister
@@ -743,7 +567,6 @@ if (authForm) {
                     : "Login";
             }
         }
-
     });
 }
 
@@ -752,19 +575,15 @@ if (authForm) {
 // ======================================
 
 supabase.auth.onAuthStateChange((event, session) => {
-
     renderSession(session);
 
     if (event === "SIGNED_IN" && session) {
-
         setTimeout(() => {
             loadTransactions();
         }, 0);
-
     }
 
     if (event === "SIGNED_OUT") {
-
         isRegister = false;
 
         if (authForm) authForm.reset();
@@ -775,7 +594,6 @@ supabase.auth.onAuthStateChange((event, session) => {
 
         showAuthMessage("Anda berhasil logout.", "green");
     }
-
 });
 
 // ======================================
@@ -783,9 +601,7 @@ supabase.auth.onAuthStateChange((event, session) => {
 // ======================================
 
 async function checkSession() {
-
     try {
-
         const { data, error } =
             await supabase.auth.getSession();
 
@@ -804,11 +620,8 @@ async function checkSession() {
         if (data.session) {
             await loadTransactions();
         }
-
     } catch (error) {
-
         showAuthMessage(error.message, "red");
-
         renderSession(null);
     }
 }
@@ -818,27 +631,19 @@ async function checkSession() {
 // ======================================
 
 if (logoutBtn) {
-
     logoutBtn.addEventListener("click", async () => {
-
         logoutBtn.disabled = true;
 
         try {
-
             const { error } =
                 await supabase.auth.signOut();
 
             if (error) throw error;
-
         } catch (error) {
-
             showAuthMessage(error.message, "red");
-
         } finally {
-
             logoutBtn.disabled = false;
         }
-
     });
 }
 
@@ -847,9 +652,7 @@ if (logoutBtn) {
 // ======================================
 
 if (expenseForm) {
-
     expenseForm.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         if (!currentUser) {
@@ -858,21 +661,13 @@ if (expenseForm) {
         }
 
         const transaction = {
-
             user_id: currentUser.id,
-
             transaction_date: expenseDate?.value || "",
-
             type: "pengeluaran",
-
             category: expenseCategory?.value || "",
-
             description: expenseNote?.value.trim() || "",
-
             amount: Number(expenseAmount?.value),
-
             payment_method: paymentMethod?.value || ""
-
         };
 
         if (
@@ -882,7 +677,6 @@ if (expenseForm) {
             transaction.amount <= 0 ||
             !transaction.payment_method
         ) {
-
             showExpenseMessage(
                 "Mohon lengkapi tanggal, kategori, nama barang, nominal, dan metode pembayaran.",
                 "red"
@@ -897,7 +691,6 @@ if (expenseForm) {
         }
 
         try {
-
             const { error } = await supabase
                 .from("transactions")
                 .insert(transaction);
@@ -915,22 +708,15 @@ if (expenseForm) {
                 expenseDate.value = getToday();
             }
 
-            updateCategoryOptions();
-
             await loadTransactions();
-
         } catch (error) {
-
             showExpenseMessage(error.message, "red");
-
         } finally {
-
             if (saveTransactionBtn) {
                 saveTransactionBtn.disabled = false;
                 saveTransactionBtn.textContent = "+ Simpan Pengeluaran";
             }
         }
-
     });
 }
 
@@ -939,7 +725,6 @@ if (expenseForm) {
 // ======================================
 
 async function loadTransactions() {
-
     if (!currentUser || !expenseList) return;
 
     expenseList.innerHTML = `
@@ -951,7 +736,6 @@ async function loadTransactions() {
     `;
 
     try {
-
         const { data, error } = await supabase
             .from("transactions")
             .select("*")
@@ -964,11 +748,9 @@ async function loadTransactions() {
         allTransactions = data || [];
 
         await loadMonthlyBudget();
-await loadAllMonthlyBudgets();
-await loadTodayExpense();
-
+        await loadAllMonthlyBudgets();
+        updateDailyExpense();
     } catch (error) {
-
         expenseList.innerHTML = `
             <tr>
                 <td colspan="7" class="empty">
@@ -988,10 +770,10 @@ await loadTodayExpense();
 // ======================================
 
 async function loadMonthlyBudget(monthValue) {
-
     if (!currentUser) return;
 
-    const selectedMonth = monthValue || filterMonth?.value || getCurrentMonth();
+    const selectedMonth =
+        monthValue || filterMonth?.value || getCurrentMonth();
 
     if (!/^\d{4}-\d{2}$/.test(selectedMonth)) {
         console.error("Format bulan tidak valid:", selectedMonth);
@@ -1004,7 +786,6 @@ async function loadMonthlyBudget(monthValue) {
     const requestId = ++monthlyBudgetRequestId;
     const monthDate = selectedMonth + "-01";
 
-    // Kosongkan anggaran lama terlebih dahulu agar tidak terbawa ke bulan baru.
     currentMonthlyBudget = 0;
     currentBudgetMonth = selectedMonth;
 
@@ -1015,7 +796,6 @@ async function loadMonthlyBudget(monthValue) {
     renderTransactions();
 
     try {
-
         const { data, error } = await supabase
             .from("monthly_budgets")
             .select("amount")
@@ -1025,7 +805,6 @@ async function loadMonthlyBudget(monthValue) {
 
         if (error) throw error;
 
-        // Abaikan hasil permintaan lama jika pengguna sudah memilih bulan lain.
         if (requestId !== monthlyBudgetRequestId || !currentUser) return;
         if ((filterMonth?.value || selectedMonth) !== selectedMonth) return;
 
@@ -1044,9 +823,7 @@ async function loadMonthlyBudget(monthValue) {
                 : "Belum ada anggaran untuk bulan ini.",
             data ? "green" : "black"
         );
-
     } catch (error) {
-
         if (requestId !== monthlyBudgetRequestId) return;
 
         console.error("Gagal memuat anggaran:", error);
@@ -1065,9 +842,7 @@ async function loadMonthlyBudget(monthValue) {
 // ======================================
 
 if (monthlyBudgetForm) {
-
     monthlyBudgetForm.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         if (!currentUser) return;
@@ -1080,7 +855,6 @@ if (monthlyBudgetForm) {
             !Number.isSafeInteger(amount) ||
             amount <= 0
         ) {
-
             showBudgetMessage(
                 "Masukkan bulan dan jumlah anggaran dengan benar.",
                 "red"
@@ -1095,13 +869,9 @@ if (monthlyBudgetForm) {
         }
 
         try {
-
             const budgetData = {
-
                 user_id: currentUser.id,
-
                 month: selectedMonth + "-01",
-
                 amount: amount
             };
 
@@ -1116,180 +886,26 @@ if (monthlyBudgetForm) {
             if (filterMonth) filterMonth.value = selectedMonth;
             if (budgetMonth) budgetMonth.value = selectedMonth;
 
-        showBudgetMessage(
-    "Anggaran bulanan berhasil disimpan atau diperbarui!",
-    "green"
-);
-
-await loadMonthlyBudget(selectedMonth);
-
-// Perbarui daftar seluruh anggaran
-await loadAllMonthlyBudgets();
-
-// Kembalikan teks tombol
-if (saveBudgetBtn) {
-    saveBudgetBtn.textContent = "Simpan Dana Bulanan";
-}
-
-        } catch (error) {
-
-            showBudgetMessage(error.message, "red");
-
-        } finally {
-
-            if (saveBudgetBtn) {
-                saveBudgetBtn.disabled = false;
-                saveBudgetBtn.textContent = "Simpan Anggaran Bulanan";
-            }
-        }
-
-    });
-}
-// ======================================
-// 20A. TOMBOL HAPUS ANGGARAN BULANAN
-// ======================================
-
-function initializeDeleteBudgetButton() {
-
-    if (!saveBudgetBtn) return;
-
-    // Hindari membuat tombol lebih dari satu
-    if (getElement("deleteBudgetBtn")) return;
-
-    const deleteButton = document.createElement("button");
-
-    deleteButton.type = "button";
-    deleteButton.id = "deleteBudgetBtn";
-    deleteButton.textContent = "Hapus Anggaran";
-
-    deleteButton.className = "delete-budget-btn";
-
-    deleteButton.style.marginTop = "10px";
-    deleteButton.style.background = "#dc2626";
-    deleteButton.style.color = "#ffffff";
-    deleteButton.style.border = "none";
-    deleteButton.style.padding = "10px 16px";
-    deleteButton.style.borderRadius = "8px";
-    deleteButton.style.cursor = "pointer";
-
-    saveBudgetBtn.insertAdjacentElement(
-        "afterend",
-        deleteButton
-    );
-
-    deleteButton.addEventListener(
-        "click",
-        deleteMonthlyBudget
-    );
-}
-
-
-// ======================================
-// HAPUS ANGGARAN BULANAN
-// ======================================
-
-async function deleteMonthlyBudget() {
-    // Hubungkan tombol Hapus Anggaran secara langsung
-const deleteBudgetButton = document.getElementById("deleteBudgetBtn");
-
-if (deleteBudgetButton) {
-    deleteBudgetButton.addEventListener("click", function () {
-        console.log("Tombol Hapus Anggaran berhasil diklik.");
-        deleteMonthlyBudget();
-    });
-} else {
-    console.error("Tombol deleteBudgetBtn tidak ditemukan.");
-}
-
-    if (!currentUser) {
-        showBudgetMessage(
-            "Silakan login terlebih dahulu.",
-            "red"
-        );
-        return;
-    }
-
-    const selectedMonth = budgetMonth?.value || "";
-
-    if (!selectedMonth) {
-        showBudgetMessage(
-            "Silakan pilih bulan anggaran.",
-            "red"
-        );
-        return;
-    }
-
-    const monthDate = selectedMonth + "-01";
-
-    const confirmed = confirm(
-        `Apakah Anda yakin ingin menghapus anggaran bulan ${selectedMonth}?`
-    );
-
-    if (!confirmed) return;
-
-    if (deleteBudgetBtn) {
-        deleteBudgetBtn.disabled = true;
-        deleteBudgetBtn.textContent = "Menghapus...";
-    }
-
-    try {
-
-        const { data, error } = await supabase
-            .from("monthly_budgets")
-            .delete()
-            .eq("user_id", currentUser.id)
-            .eq("month", monthDate)
-            .select();
-
-        if (error) {
-            throw error;
-        }
-
-        if (!data || data.length === 0) {
-
             showBudgetMessage(
-                "Anggaran tidak ditemukan atau tidak memiliki izin untuk dihapus.",
-                "red"
-            );
-
-        } else {
-
-            currentMonthlyBudget = 0;
-            currentBudgetMonth = selectedMonth;
-
-            if (budgetAmount) {
-                budgetAmount.value = "";
-            }
-
-            renderTransactions();
-
-            showBudgetMessage(
-                "Anggaran berhasil dihapus. Riwayat pengeluaran tetap tersimpan.",
+                "Anggaran bulanan berhasil disimpan atau diperbarui!",
                 "green"
             );
 
+            await loadMonthlyBudget(selectedMonth);
+            await loadAllMonthlyBudgets();
+
+            if (saveBudgetBtn) {
+                saveBudgetBtn.textContent = "Simpan Dana Bulanan";
+            }
+        } catch (error) {
+            showBudgetMessage(error.message, "red");
+        } finally {
+            if (saveBudgetBtn) {
+                saveBudgetBtn.disabled = false;
+                saveBudgetBtn.textContent = "Simpan Dana Bulanan";
+            }
         }
-
-        await loadMonthlyBudget(selectedMonth);
-
-    } catch (error) {
-
-        console.error("Kesalahan menghapus anggaran:", error);
-
-        showBudgetMessage(
-            "Gagal menghapus anggaran: " + error.message,
-            "red"
-        );
-
-    } finally {
-
-        if (deleteBudgetBtn) {
-            deleteBudgetBtn.disabled = false;
-            deleteBudgetBtn.textContent = "Hapus Anggaran";
-        }
-
-    }
-
+    });
 }
 
 // ======================================
@@ -1297,7 +913,6 @@ if (deleteBudgetButton) {
 // ======================================
 
 function renderBudgetSummary(expenseTotal) {
-
     const selectedMonth = filterMonth?.value || getCurrentMonth();
 
     const budget = currentBudgetMonth === selectedMonth
@@ -1314,9 +929,7 @@ function renderBudgetSummary(expenseTotal) {
         monthlyBudgetUsed.textContent = formatRupiah(used);
     }
 
-    // Jika belum ada anggaran pada bulan terpilih
     if (budget <= 0) {
-
         if (monthlyBudgetRemaining) {
             monthlyBudgetRemaining.textContent = formatRupiah(0);
 
@@ -1344,12 +957,10 @@ function renderBudgetSummary(expenseTotal) {
         return;
     }
 
-    // Hitung sisa anggaran
     const remaining = budget - used;
     const percentage = (used / budget) * 100;
 
     if (monthlyBudgetRemaining) {
-
         monthlyBudgetRemaining.textContent = formatRupiah(remaining);
 
         monthlyBudgetRemaining.classList.remove(
@@ -1358,10 +969,8 @@ function renderBudgetSummary(expenseTotal) {
 
         if (remaining < 0) {
             monthlyBudgetRemaining.classList.add("merah");
-
         } else if (remaining <= 100000) {
             monthlyBudgetRemaining.classList.add("kuning");
-
         } else {
             monthlyBudgetRemaining.classList.add("hijau");
         }
@@ -1373,7 +982,6 @@ function renderBudgetSummary(expenseTotal) {
     }
 
     if (budgetProgressBar) {
-
         budgetProgressBar.style.width =
             Math.min(Math.max(percentage, 0), 100) + "%";
 
@@ -1382,16 +990,12 @@ function renderBudgetSummary(expenseTotal) {
     }
 
     if (budgetStatus) {
-
         if (remaining < 0) {
-
             budgetStatus.textContent =
                 "Peringatan: Pengeluaran melebihi anggaran!";
 
             budgetStatus.style.color = "red";
-
         } else {
-
             budgetStatus.textContent =
                 "Anggaran masih tersedia sebesar " +
                 formatRupiah(remaining);
@@ -1406,51 +1010,46 @@ function renderBudgetSummary(expenseTotal) {
 // ======================================
 
 function renderTransactions() {
-
     const selectedMonth =
         filterMonth?.value || getCurrentMonth();
 
     const { nextMonth } = getMonthRange(selectedMonth);
 
-    // Transaksi pada bulan yang dipilih
     const periodTransactions = allTransactions.filter(item =>
-
         item.transaction_date >= selectedMonth + "-01" &&
         item.transaction_date < nextMonth
-
     );
 
-    // Total pengeluaran bulan terpilih
     const expenseTotal = periodTransactions.reduce(
         (sum, item) => sum + Number(item.amount || 0),
         0
     );
 
-    // Tampilkan ringkasan anggaran
     renderBudgetSummary(expenseTotal);
 
-    // Saldo dihitung dari dana awal Rp0 dikurangi seluruh pengeluaran
-    // sampai akhir bulan yang dipilih.
-    const balance = allTransactions
-        .filter(item => item.transaction_date < nextMonth)
-        .reduce(
-            (sum, item) => sum - Number(item.amount || 0),
-            0
-        );
+   const selectedBudget =
+    currentBudgetMonth === selectedMonth
+        ? Number(currentMonthlyBudget) || 0
+        : 0;
+
+// Jika belum ada anggaran, sisa saldo harus Rp0
+const balance = selectedBudget > 0
+    ? selectedBudget - expenseTotal
+    : 0;
 
     if (totalExpense) {
         totalExpense.textContent = formatRupiah(expenseTotal);
     }
 
-    if (remainingBalance) {
-        remainingBalance.textContent = formatRupiah(balance);
-    }
+  
+if (remainingBalance) {
+    remainingBalance.textContent = formatRupiah(balance);
+}
 
     if (totalTransactions) {
         totalTransactions.textContent = periodTransactions.length;
     }
 
-    // Rata-rata pengeluaran
     const average = periodTransactions.length > 0
         ? expenseTotal / periodTransactions.length
         : 0;
@@ -1459,17 +1058,14 @@ function renderTransactions() {
         averageExpense.textContent = formatRupiah(average);
     }
 
-    // Kategori pengeluaran terbesar
     const categoryTotals = {};
 
     periodTransactions.forEach(item => {
-
         const category = item.category || "Lainnya";
 
         categoryTotals[category] =
             (categoryTotals[category] || 0) +
             Number(item.amount || 0);
-
     });
 
     const largestCategory = Object.entries(categoryTotals)
@@ -1487,7 +1083,6 @@ function renderTransactions() {
                 : "Rp0";
     }
 
-    // Tampilkan tabel transaksi
     renderTransactionTable(periodTransactions);
 }
 
@@ -1496,13 +1091,11 @@ function renderTransactions() {
 // ======================================
 
 function renderTransactionTable(transactions) {
-
     if (!expenseList) return;
 
     expenseList.innerHTML = "";
 
     if (transactions.length === 0) {
-
         expenseList.innerHTML = `
             <tr>
                 <td colspan="7" class="empty">
@@ -1515,27 +1108,18 @@ function renderTransactionTable(transactions) {
     }
 
     transactions.forEach((item, index) => {
-
         const row = document.createElement("tr");
 
         const values = [
-
             index + 1,
-
             formatDate(item.transaction_date),
-
             item.category || "-",
-
             item.description || "-",
-
             formatRupiah(item.amount),
-
             item.payment_method || "-"
-
         ];
 
         values.forEach((value, valueIndex) => {
-
             const cell = document.createElement("td");
 
             cell.textContent = String(value);
@@ -1545,16 +1129,12 @@ function renderTransactionTable(transactions) {
             }
 
             row.appendChild(cell);
-
         });
 
-        // Tombol hapus
         const actionCell = document.createElement("td");
-
         const deleteButton = document.createElement("button");
 
         deleteButton.textContent = "Hapus";
-
         deleteButton.className = "delete-btn";
 
         deleteButton.addEventListener("click", () => {
@@ -1562,11 +1142,9 @@ function renderTransactionTable(transactions) {
         });
 
         actionCell.appendChild(deleteButton);
-
         row.appendChild(actionCell);
 
         expenseList.appendChild(row);
-
     });
 }
 
@@ -1575,7 +1153,6 @@ function renderTransactionTable(transactions) {
 // ======================================
 
 async function deleteTransaction(id) {
-
     if (!currentUser) return;
 
     const confirmed = confirm(
@@ -1585,7 +1162,6 @@ async function deleteTransaction(id) {
     if (!confirmed) return;
 
     try {
-
         const { error } = await supabase
             .from("transactions")
             .delete()
@@ -1600,9 +1176,7 @@ async function deleteTransaction(id) {
         );
 
         await loadTransactions();
-
     } catch (error) {
-
         showExpenseMessage(error.message, "red");
     }
 }
@@ -1612,9 +1186,7 @@ async function deleteTransaction(id) {
 // ======================================
 
 if (filterMonth) {
-
     filterMonth.addEventListener("change", async () => {
-
         if (!filterMonth.value) return;
 
         if (budgetMonth) {
@@ -1622,14 +1194,11 @@ if (filterMonth) {
         }
 
         await loadMonthlyBudget(filterMonth.value);
-
     });
 }
 
 if (budgetMonth) {
-
     budgetMonth.addEventListener("change", async () => {
-
         if (!budgetMonth.value) return;
 
         if (filterMonth) {
@@ -1637,7 +1206,6 @@ if (budgetMonth) {
         }
 
         await loadMonthlyBudget(budgetMonth.value);
-
     });
 }
 
@@ -1646,7 +1214,6 @@ if (budgetMonth) {
 // ======================================
 
 function resetDashboard() {
-
     if (totalExpense) {
         totalExpense.textContent = "Rp0";
     }
@@ -1689,8 +1256,6 @@ function resetDashboard() {
         expenseDate.value = getToday();
     }
 
-    updateCategoryOptions();
-
     currentMonthlyBudget = 0;
     currentBudgetMonth = "";
     monthlyBudgetRequestId++;
@@ -1709,6 +1274,7 @@ function resetDashboard() {
 
     if (monthlyBudgetRemaining) {
         monthlyBudgetRemaining.textContent = "Rp0";
+
         monthlyBudgetRemaining.classList.remove(
             "merah", "kuning", "hijau"
         );
@@ -1732,7 +1298,6 @@ function resetDashboard() {
 
     showBudgetMessage("");
     showExpenseMessage("");
-
 }
 
 // ======================================
@@ -1751,27 +1316,20 @@ if (expenseDate) {
     expenseDate.value = getToday();
 }
 
-updateCategoryOptions();
+if (selectedExpenseDate) {
+    selectedExpenseDate.value = getToday();
+    selectedExpenseDate.addEventListener("change", updateDailyExpense);
+}
 
-
-
-// Membuat kalender pengeluaran harian
-initializeExpenseCalendar();
-initializeDeleteBudgetButton();
-// Memeriksa sesi login
 checkSession();
-
 
 // ======================================
 // 28. SERVICE WORKER PWA
 // ======================================
 
 if ("serviceWorker" in navigator) {
-
     window.addEventListener("load", async () => {
-
         try {
-
             const registration =
                 await navigator.serviceWorker.register("./sw.js");
 
@@ -1779,14 +1337,11 @@ if ("serviceWorker" in navigator) {
                 "PWA berhasil didaftarkan:",
                 registration.scope
             );
-
         } catch (error) {
-
             console.error(
                 "PWA gagal didaftarkan:",
                 error
             );
         }
-
     });
 }
