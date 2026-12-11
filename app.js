@@ -1,7 +1,5 @@
 
 
-
-
 const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_KEY
@@ -1041,10 +1039,9 @@ const balance = selectedBudget > 0
         totalExpense.textContent = formatRupiah(expenseTotal);
     }
 
-  
-if (remainingBalance) {
-    remainingBalance.textContent = formatRupiah(balance);
-}
+    if (remainingBalance) {
+        remainingBalance.textContent = formatRupiah(balance);
+    }
 
     if (totalTransactions) {
         totalTransactions.textContent = periodTransactions.length;
